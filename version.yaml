@@ -1,5 +1,5 @@
 run: true
-version: '1.0-alpha.1'
+version: '1.0-alpha.2'
 description: |
   Now works on panel 1.2.11 and newer, from the same archive.
 
