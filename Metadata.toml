@@ -1,0 +1,3 @@
+package_name = "dev.hungernet.activitymanager"
+name = "Activity Manager"
+panel_version = ">=1.3.0"

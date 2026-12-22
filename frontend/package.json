@@ -1,0 +1,7 @@
+{
+  "name": "dev_hungernet_activitymanager",
+  "private": true,
+  "dependencies": {
+    "shared": "workspace:*"
+  }
+}

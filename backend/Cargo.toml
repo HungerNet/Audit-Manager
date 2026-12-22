@@ -1,0 +1,22 @@
+[package]
+name = "dev_hungernet_activitymanager"
+version = "0.1.0"
+edition = "2024"
+description = "Lets superusers search, edit, redact, delete, restore, export and pin activity log entries."
+authors = ["HungerNet"]
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+axum = { workspace = true }
+chrono = { workspace = true }
+croner = { workspace = true }
+futures-util = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+shared = { workspace = true }
+sqlx = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+utoipa-axum = { workspace = true }
+uuid = { workspace = true }

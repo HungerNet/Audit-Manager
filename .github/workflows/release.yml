@@ -1,0 +1,65 @@
+name: Versioned Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read release setting
+        run: echo "RUN=$(yq '.run' version.yaml)" >> "$GITHUB_ENV"
+
+      - name: Stop if run is not true
+        if: ${{ env.RUN != 'true' }}
+        run: echo "run is not true, skipping the release."
+
+      - name: Bump build version
+        if: ${{ env.RUN == 'true' }}
+        run: |
+          CURRENT_VERSION="$(yq -r '.version' version.yaml)"
+          if [[ ! "$CURRENT_VERSION" =~ ^(.*\.)([0-9]+)$ ]]; then
+            echo "::error::Version '$CURRENT_VERSION' must end with a number."
+            exit 1
+          fi
+
+          VERSION="${BASH_REMATCH[1]}$((10#${BASH_REMATCH[2]} + 1))"
+          VERSION="$VERSION" yq -i '.version = strenv(VERSION)' version.yaml
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          yq -r '.description' version.yaml > "$RUNNER_TEMP/notes.md"
+
+      - name: Build Calagopus extension archive
+        if: ${{ env.RUN == 'true' }}
+        run: python3 .github/package.py "$VERSION"
+
+      - name: Commit version bump
+        if: ${{ env.RUN == 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.yaml
+          git commit -m "chore: bump version to $VERSION"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "RELEASE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        if: ${{ env.RUN == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.VERSION }}
+          target_commitish: ${{ env.RELEASE_COMMIT }}
+          name: ${{ env.VERSION }}
+          body_path: ${{ runner.temp }}/notes.md
+          files: dist/*.c7s.zip
+          fail_on_unmatched_files: true

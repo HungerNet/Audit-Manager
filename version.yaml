@@ -1,0 +1,11 @@
+run: true
+version: '1.0-alpha.0'
+description: |
+  First release of Activity Manager.
+
+  - Edit, redact, delete, and pin entries in the admin, server, team, and user activity logs
+  - Filters and bulk actions with a count before anything changes
+  - History of every change, with undo and restore
+  - CSV and JSON export
+  - Cleanup rules that run every hour
+  - Superusers only
