@@ -11,6 +11,7 @@ use sqlx::{Postgres, QueryBuilder, types::ipnetwork::IpNetwork};
 pub enum Log {
     Admin,
     Server,
+    #[cfg(panel_1_3)]
     Team,
     User,
 }
@@ -56,6 +57,7 @@ const ADMIN_REFERENCES: &[Reference] = &[
     USER,
     IMPERSONATOR,
     API_KEY,
+    #[cfg(panel_1_3)]
     reference(
         "admin_api_key",
         "admin_api_key_uuid",
@@ -77,6 +79,7 @@ const SERVER_REFERENCES: &[Reference] = &[
     ),
     reference("subject", "server_uuid", "servers", "name", true),
 ];
+#[cfg(panel_1_3)]
 const TEAM_REFERENCES: &[Reference] = &[
     USER,
     IMPERSONATOR,
@@ -90,25 +93,34 @@ const USER_REFERENCES: &[Reference] = &[
 ];
 
 impl Log {
-    pub const ALL: [Self; 4] = [Self::Admin, Self::Server, Self::Team, Self::User];
+    /// Every log of the panel this is built into. Teams arrived in 1.3.0.
+    pub const ALL: &[Self] = &[
+        Self::Admin,
+        Self::Server,
+        #[cfg(panel_1_3)]
+        Self::Team,
+        Self::User,
+    ];
 
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Admin => "admin",
             Self::Server => "server",
+            #[cfg(panel_1_3)]
             Self::Team => "team",
             Self::User => "user",
         }
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|log| log.as_str() == value)
+        Self::ALL.iter().copied().find(|log| log.as_str() == value)
     }
 
     pub const fn table(self) -> &'static str {
         match self {
             Self::Admin => "admin_activities",
             Self::Server => "server_activities",
+            #[cfg(panel_1_3)]
             Self::Team => "team_activities",
             Self::User => "user_activities",
         }
@@ -118,6 +130,7 @@ impl Log {
         match self {
             Self::Admin => ADMIN_REFERENCES,
             Self::Server => SERVER_REFERENCES,
+            #[cfg(panel_1_3)]
             Self::Team => TEAM_REFERENCES,
             Self::User => USER_REFERENCES,
         }

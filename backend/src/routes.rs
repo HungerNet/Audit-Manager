@@ -25,7 +25,6 @@ use shared::{
         Pagination, PaginationParams,
         admin_activity::GetAdminActivityLogger,
         user::{GetPermissionManager, GetUser, PermissionManager},
-        user_session::UserSessionReauthenticationLevel,
     },
     response::{ApiResponse, ApiResponseResult},
 };
@@ -38,6 +37,7 @@ pub fn router(router: OpenApiRouter<State>) -> OpenApiRouter<State> {
     let path = |suffix: &str| format!("/extensions/{PACKAGE_NAME}{suffix}");
 
     router
+        .route(&path("/logs"), get(list_logs))
         .route(&path("/entries/{log}"), get(list_entries))
         .route(&path("/entries/{log}/preview"), post(preview_entries))
         .route(&path("/entries/{log}/edit"), post(edit_entries))
@@ -65,8 +65,7 @@ pub fn router(router: OpenApiRouter<State>) -> OpenApiRouter<State> {
 async fn superusers_only(request: Request, next: Next) -> Response {
     let refused = match request.extensions().get::<PermissionManager>() {
         Some(permissions)
-            if permissions.is_unrestricted_admin()
-                && permissions.admin_api_key_uuid().is_none() =>
+            if permissions.is_unrestricted_admin() && !uses_admin_api_key(permissions) =>
         {
             permissions.deny_while_impersonating().err()
         }
@@ -80,6 +79,39 @@ async fn superusers_only(request: Request, next: Next) -> Response {
         Some(response) => response.into_response(),
         None => next.run(request).await,
     }
+}
+
+#[cfg(panel_1_3)]
+fn uses_admin_api_key(permissions: &PermissionManager) -> bool {
+    permissions.admin_api_key_uuid().is_some()
+}
+
+/// Panels before 1.3.0 have no admin API keys.
+#[cfg(not(panel_1_3))]
+fn uses_admin_api_key(_permissions: &PermissionManager) -> bool {
+    false
+}
+
+/// Asks for the password or second factor again before something is erased for good.
+#[cfg(panel_1_3)]
+async fn confirm_sign_in(
+    permissions: &PermissionManager,
+    state: &State,
+) -> Result<(), ApiResponse> {
+    use shared::models::user_session::UserSessionReauthenticationLevel;
+
+    permissions
+        .require_reauthentication(state, UserSessionReauthenticationLevel::Any)
+        .await
+}
+
+/// Panels before 1.3.0 have no such prompt.
+#[cfg(not(panel_1_3))]
+async fn confirm_sign_in(
+    _permissions: &PermissionManager,
+    _state: &State,
+) -> Result<(), ApiResponse> {
+    Ok(())
 }
 
 fn check_pagination(pagination: &PaginationParams) -> Result<(), ApiResponse> {
@@ -148,6 +180,11 @@ async fn paginate<T: Serialize>(
         page: pagination.page,
         data: rows.into_iter().map(map).collect::<Result<_, _>>()?,
     })
+}
+
+/// The logs this panel has, for the page to offer.
+async fn list_logs() -> ApiResponseResult {
+    ApiResponse::new_serialized(json!({ "logs": Log::ALL })).ok()
 }
 
 async fn list_entries(
@@ -295,9 +332,7 @@ async fn redact_entries(
     payload.redaction.validate().map_err(ApiResponse::error)?;
     let reason = optional_text(payload.reason)?;
     if !payload.redaction.keep_original {
-        permissions
-            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
-            .await?;
+        confirm_sign_in(&permissions, &state).await?;
     }
 
     let outcome = store::redact(
@@ -666,9 +701,7 @@ async fn purge(
     target: Purge,
     reason: Option<String>,
 ) -> ApiResponseResult {
-    permissions
-        .require_reauthentication(state, UserSessionReauthenticationLevel::Any)
-        .await?;
+    confirm_sign_in(permissions, state).await?;
 
     let outcome = store::purge(
         state.database.write(),

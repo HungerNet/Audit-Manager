@@ -2,8 +2,7 @@ import { axiosInstance } from '@/api/axios.ts';
 
 export const baseUrl = '/api/admin/extensions/dev.hungernet.activitymanager';
 
-export const logs = ['admin', 'server', 'team', 'user'] as const;
-export type Log = (typeof logs)[number];
+export type Log = 'admin' | 'server' | 'team' | 'user';
 
 export const logLabels: Record<Log, string> = { admin: 'Admin', server: 'Servers', team: 'Teams', user: 'Users' };
 
@@ -124,6 +123,9 @@ interface RawPagination<T> {
   page: number;
   data: T[];
 }
+
+/** Panels before 1.3.0 have no team log. */
+export const getLogs = async () => (await axiosInstance.get<{ logs: Log[] }>(`${baseUrl}/logs`)).data.logs;
 
 async function getPage<T>(path: string, key: string, params: object): Promise<Pagination<T>> {
   const { data } = await axiosInstance.get<Record<string, RawPagination<T>>>(`${baseUrl}${path}`, { params });

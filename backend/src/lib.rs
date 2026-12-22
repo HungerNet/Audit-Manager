@@ -18,6 +18,13 @@ pub struct ExtensionStruct;
 
 #[async_trait::async_trait]
 impl Extension for ExtensionStruct {
+    async fn initialize(&mut self, state: State) {
+        // The panel reports a panic here as a failed extension and starts without it.
+        add_missing_ids(state.database.write())
+            .await
+            .expect("the team activity log can be prepared");
+    }
+
     async fn initialize_router(
         &mut self,
         _state: State,
@@ -41,6 +48,32 @@ impl Extension for ExtensionStruct {
 
         builder
     }
+}
+
+/// Panels before 1.3.0 have no team log. After an upgrade it exists, but the migration that would
+/// have given its entries an ID has already run, so that part is caught up on here.
+async fn add_missing_ids(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    let missing: bool = sqlx::query_scalar(
+        "SELECT to_regclass('team_activities') IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM pg_attribute
+            WHERE attrelid = to_regclass('team_activities')
+                AND attname = 'activity_manager_uuid' AND NOT attisdropped
+        )",
+    )
+    .fetch_one(pool)
+    .await?;
+    if missing {
+        sqlx::query(
+            "ALTER TABLE team_activities ADD COLUMN IF NOT EXISTS activity_manager_uuid uuid
+            DEFAULT gen_random_uuid() NOT NULL
+            CONSTRAINT team_activities_activity_manager_uuid_idx UNIQUE",
+        )
+        .execute(pool)
+        .await?;
+        tracing::info!("prepared the team activity log for the activity manager");
+    }
+
+    Ok(())
 }
 
 async fn run_rules(state: State) -> Result<(), anyhow::Error> {

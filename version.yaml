@@ -1,11 +1,9 @@
 run: true
 version: '1.0-alpha.1'
 description: |
-  First release of Activity Manager.
+  Now works on panel 1.2.11 and newer, from the same archive.
 
-  - Edit, redact, delete, and pin entries in the admin, server, team, and user activity logs
-  - Filters and bulk actions with a count before anything changes
-  - History of every change, with undo and restore
-  - CSV and JSON export
-  - Cleanup rules that run every hour
-  - Superusers only
+  On panels before 1.3.0:
+  - There is no team log, because those panels have no teams. It appears after an upgrade to 1.3.0.
+  - Permanent redactions and purges are not confirmed with your password, because those panels have no such prompt.
+  - API keys cannot use the extension at all, not even a superuser's own.

@@ -1,6 +1,6 @@
 # Activity Manager for Calagopus
 
-This extension lets superusers manage the panel's activity logs. It adds one admin page, **Activity Manager**, with a tab for each of the four logs: admin, server, team, and user.
+This extension lets superusers manage the panel's activity logs. It adds one admin page, **Activity Manager**, with the admin, server, team, and user logs.
 
 - **Edit** the event, IP address, data, or time of an entry. The person an entry names cannot be changed.
 - **Redact** IP addresses, single data fields, or all data.
@@ -25,13 +25,21 @@ Only full administrators, meaning accounts with the admin switch turned on. An a
 | Cleanup rule with "keep restorable" | Yes | Yes |
 | Purge from the history | No | No |
 
-- Permanent redactions and purges ask you to confirm your sign-in again. Requests made with a superuser's own API key skip this, because a key has no sign-in to confirm.
+- Permanent redactions and purges ask you to confirm your sign-in again, on panel 1.3.0 and newer. Requests made with a superuser's own API key skip this, because a key has no sign-in to confirm.
 - A purge leaves a note that it happened. Nothing removes these notes.
 - Only the latest change to an entry can be undone, so later changes are never lost silently.
 - A deleted entry cannot be restored once its server, team, or account is gone.
 - The panel's admin log also records each action, with counts but no contents.
 - Backups and log files outside the extension are not touched by a redaction or purge.
 - Uninstalling the extension and rolling back its migration deletes the history, pins, and rules.
+
+## Panel versions
+
+The extension works on panel 1.2.11 and newer, from the same archive. It is compiled into the panel, so the build adapts to the version it finds. Panels before 1.3.0 differ in three ways:
+
+- There is no team log, because those panels have no teams. It appears after an upgrade to 1.3.0.
+- Permanent redactions and purges are not confirmed with your password, because those panels have no such prompt. The dialog still warns that they cannot be undone.
+- API keys cannot use the extension at all, not even a superuser's own.
 
 ## Package and install
 

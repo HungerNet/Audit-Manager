@@ -35,8 +35,8 @@ import Code from '@/elements/typography/Code.tsx';
 import RedactedText from '@/elements/typography/RedactedText.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
-import { exportUrl, type Filter, getEntries, type Log, logLabels, type LogRow, logs, unpinEntries } from './api.ts';
-import { Actor, pickerToIso, referenceName, useFinish, usePage } from './common.tsx';
+import { exportUrl, type Filter, getEntries, type Log, type LogRow, unpinEntries } from './api.ts';
+import { Actor, pickerToIso, referenceName, useFinish, useLogOptions, usePage } from './common.tsx';
 import { DeleteModal, DetailsModal, EditModal, PinModal, RedactModal, type Scope } from './EntryModals.tsx';
 
 type Dialog =
@@ -58,6 +58,7 @@ const rowKey = (row: LogRow) => row.entry.uuid;
 
 export default function EntriesTab() {
   const finish = useFinish();
+  const logOptions = useLogOptions();
   const [log, setLog] = useState<Log>('admin');
   const [filters, setFilters] = useState(emptyFilters);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -100,11 +101,7 @@ export default function EntriesTab() {
   return (
     <Stack>
       <Group justify='space-between'>
-        <SegmentedControl
-          value={log}
-          onChange={switchLog}
-          data={logs.map((value) => ({ value, label: logLabels[value] }))}
-        />
+        <SegmentedControl value={log} onChange={switchLog} data={logOptions} />
         <Group gap='xs'>
           <Menu position='bottom-end'>
             <Menu.Target>

@@ -11,7 +11,7 @@ import Stack from '@/elements/layout/Stack.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { useTablePerPage } from '@/plugins/resource/useTablePerPage.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
-import type { Entry, Json, Outcome, Reference } from './api.ts';
+import { type Entry, getLogs, type Json, type Log, logLabels, type Outcome, type Reference } from './api.ts';
 
 const queryRoot = 'dev.hungernet.activitymanager';
 
@@ -51,6 +51,19 @@ export function usePage<T>(key: unknown[], fetcher: (page: number, perPage: numb
       },
     },
   };
+}
+
+const commonLogs: Log[] = ['admin', 'server', 'user'];
+
+/** The logs this panel has, as options for an input. */
+export function useLogOptions() {
+  const { data: logs = commonLogs } = useQuery({
+    queryKey: [queryRoot, 'logs'],
+    queryFn: getLogs,
+    staleTime: Infinity,
+  });
+
+  return logs.map((value) => ({ value, label: logLabels[value] }));
 }
 
 export function useRules<T>(fetcher: () => Promise<T>) {

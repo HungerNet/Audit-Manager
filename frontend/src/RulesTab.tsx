@@ -21,14 +21,13 @@ import {
   getRules,
   type Log,
   logLabels,
-  logs,
   previewRule,
   type Rule,
   type RuleOptions,
   runRule,
   saveRule,
 } from './api.ts';
-import { count, useFinish, useRules } from './common.tsx';
+import { count, useFinish, useLogOptions, useRules } from './common.tsx';
 
 const newRule: RuleOptions = {
   name: '',
@@ -157,6 +156,7 @@ export default function RulesTab() {
 
 function RuleModal({ rule, onClose }: { rule: Rule | null; onClose: () => void }) {
   const finish = useFinish();
+  const logOptions = useLogOptions();
   const [options, setOptions] = useState<RuleOptions>(rule ?? newRule);
   // The count belongs to the exact options it was made for, so any change asks for a new one.
   const [preview, setPreview] = useState<number | null>(null);
@@ -194,7 +194,7 @@ function RuleModal({ rule, onClose }: { rule: Rule | null; onClose: () => void }
         />
         <Select
           label='Log'
-          data={logs.map((value) => ({ value, label: logLabels[value] }))}
+          data={logOptions}
           value={options.log}
           onChange={(value) => value && set({ log: value as Log })}
         />

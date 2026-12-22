@@ -1,13 +1,15 @@
 -- The panel's activity tables have no identifier, so nothing can refer to a single entry.
 ALTER TABLE "admin_activities" ADD COLUMN "activity_manager_uuid" uuid DEFAULT gen_random_uuid() NOT NULL;
 ALTER TABLE "server_activities" ADD COLUMN "activity_manager_uuid" uuid DEFAULT gen_random_uuid() NOT NULL;
-ALTER TABLE "team_activities" ADD COLUMN "activity_manager_uuid" uuid DEFAULT gen_random_uuid() NOT NULL;
 ALTER TABLE "user_activities" ADD COLUMN "activity_manager_uuid" uuid DEFAULT gen_random_uuid() NOT NULL;
 
 CREATE UNIQUE INDEX "admin_activities_activity_manager_uuid_idx" ON "admin_activities" ("activity_manager_uuid");
 CREATE UNIQUE INDEX "server_activities_activity_manager_uuid_idx" ON "server_activities" ("activity_manager_uuid");
-CREATE UNIQUE INDEX "team_activities_activity_manager_uuid_idx" ON "team_activities" ("activity_manager_uuid");
 CREATE UNIQUE INDEX "user_activities_activity_manager_uuid_idx" ON "user_activities" ("activity_manager_uuid");
+
+-- Panels before 1.3.0 have no team log. The extension adds this itself if the table appears later.
+ALTER TABLE IF EXISTS "team_activities" ADD COLUMN "activity_manager_uuid" uuid DEFAULT gen_random_uuid() NOT NULL
+	CONSTRAINT "team_activities_activity_manager_uuid_idx" UNIQUE;
 
 -- One row per action. These rows are never changed or removed by the extension.
 CREATE TABLE "activity_manager_batches" (
