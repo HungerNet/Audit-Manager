@@ -7,7 +7,6 @@ import Badge from '@/elements/data-display/Badge.tsx';
 import Table, { Pagination, TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
-import NumberInput from '@/elements/input/NumberInput.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
@@ -28,7 +27,7 @@ import {
   undoBatch,
 } from './api.ts';
 import { ChangeDiff, changeStatus } from './ChangeDiff.tsx';
-import { count, ReasonInput, useFinish, usePage } from './common.tsx';
+import { count, DaysInput, ReasonInput, useFinish, usePage } from './common.tsx';
 
 const actions: Record<Batch['action'], { label: string; color: string }> = {
   edit: { label: 'Edit', color: 'blue' },
@@ -46,7 +45,7 @@ export default function HistoryTab() {
   const { items, tableProps } = usePage(['history'], getHistory);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [reason, setReason] = useState('');
-  const [days, setDays] = useState<number>(90);
+  const [days, setDays] = useState<number | ''>(90);
 
   const open = (next: Dialog) => {
     setReason('');
@@ -189,22 +188,22 @@ export default function HistoryTab() {
           onClose={() => setDialog(null)}
           title='Purge old originals'
           confirm='Purge for good'
-          onConfirmed={() => run(purgeHistory(days, reason), 'purged')}
+          onConfirmed={() => (days === '' ? undefined : run(purgeHistory(days, reason), 'purged'))}
         >
           <Stack>
-            <NumberInput
+            <DaysInput
               label='Older than (days)'
               description='0 purges everything.'
               min={0}
-              max={36500}
-              allowDecimal={false}
               value={days}
-              onChange={(value) => setDays(Number(value) || 0)}
+              onChange={setDays}
             />
-            <Alert color='red'>
-              This erases every original stored by actions {days > 0 ? `older than ${days} days` : 'up to now'}. They
-              can never be restored. The records that the actions happened stay.
-            </Alert>
+            {days !== '' && (
+              <Alert color='red'>
+                This erases every original stored by actions {days > 0 ? `older than ${days} days` : 'up to now'}. They
+                can never be restored. The records that the actions happened stay.
+              </Alert>
+            )}
             <ReasonInput value={reason} onChange={setReason} />
           </Stack>
         </ConfirmationModal>

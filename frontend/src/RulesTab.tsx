@@ -6,7 +6,6 @@ import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Table, { NoItems, TableData, TableRow } from '@/elements/data-display/Table.tsx';
-import NumberInput from '@/elements/input/NumberInput.tsx';
 import Select from '@/elements/input/Select.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
@@ -27,7 +26,7 @@ import {
   runRule,
   saveRule,
 } from './api.ts';
-import { count, useFinish, useLogOptions, useRules } from './common.tsx';
+import { count, DaysInput, useFinish, useLogOptions, useRules } from './common.tsx';
 
 const newRule: RuleOptions = {
   name: '',
@@ -158,6 +157,7 @@ function RuleModal({ rule, onClose }: { rule: Rule | null; onClose: () => void }
   const finish = useFinish();
   const logOptions = useLogOptions();
   const [options, setOptions] = useState<RuleOptions>(rule ?? newRule);
+  const [days, setDays] = useState<number | ''>(options.older_than_days);
   // The count belongs to the exact options it was made for, so any change asks for a new one.
   const [preview, setPreview] = useState<number | null>(null);
 
@@ -166,11 +166,13 @@ function RuleModal({ rule, onClose }: { rule: Rule | null; onClose: () => void }
     setOptions((current) => ({ ...current, ...change }));
   };
   const submit = async () => {
+    if (days === '') return;
+    const complete = { ...options, older_than_days: days };
     if (preview === null) {
-      setPreview((await previewRule(options)).total);
+      setPreview((await previewRule(complete)).total);
       return;
     }
-    await saveRule(rule?.uuid ?? null, options);
+    await saveRule(rule?.uuid ?? null, complete);
     await finish(null, 'Rule saved.');
     onClose();
   };
@@ -206,13 +208,14 @@ function RuleModal({ rule, onClose }: { rule: Rule | null; onClose: () => void }
           value={options.event_pattern}
           onChange={(event) => set({ event_pattern: event.currentTarget.value })}
         />
-        <NumberInput
+        <DaysInput
           label='Delete when older than (days)'
           min={1}
-          max={36500}
-          allowDecimal={false}
-          value={options.older_than_days}
-          onChange={(value) => set({ older_than_days: Number(value) || 1 })}
+          value={days}
+          onChange={(value) => {
+            setPreview(null);
+            setDays(value);
+          }}
         />
         <Switch
           label='Keep deleted entries restorable'

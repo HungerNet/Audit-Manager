@@ -5,6 +5,7 @@ import { ReactNode, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Badge from '@/elements/data-display/Badge.tsx';
 import HljsCode from '@/elements/editors/HljsCode.tsx';
+import NumberInput from '@/elements/input/NumberInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
@@ -151,6 +152,29 @@ export function ReasonInput({ value, onChange }: { value: string; onChange: (val
       maxLength={500}
       value={value}
       onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  );
+}
+
+interface DaysInputProps {
+  label: string;
+  description?: string;
+  min: number;
+  value: number | '';
+  onChange: (value: number | '') => void;
+}
+
+/** An empty field stays empty. Reading it as a number would delete more than anyone asked for. */
+export function DaysInput({ value, onChange, ...props }: DaysInputProps) {
+  return (
+    <NumberInput
+      {...props}
+      required
+      max={36500}
+      allowDecimal={false}
+      value={value}
+      error={value === '' && 'Enter a number of days.'}
+      onChange={(next) => onChange(next === '' || Number.isNaN(Number(next)) ? '' : Number(next))}
     />
   );
 }

@@ -291,7 +291,9 @@ async fn sync_pins(
     ));
     query.push_bind(batch);
     if side == "before" {
-        query.push(" AND c.undone IS NOT NULL");
+        // now() is the same for the whole transaction, so this leaves out what an earlier undo of
+        // the same batch put back: the entry may have changed again since.
+        query.push(" AND c.undone = now()");
     }
     query.build().execute(&mut **transaction).await?;
 

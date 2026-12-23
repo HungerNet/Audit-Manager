@@ -1,9 +1,6 @@
 run: true
 version: '1.0-alpha.2'
 description: |
-  Now works on panel 1.2.11 and newer, from the same archive.
-
-  On panels before 1.3.0:
-  - There is no team log, because those panels have no teams. It appears after an upgrade to 1.3.0.
-  - Permanent redactions and purges are not confirmed with your password, because those panels have no such prompt.
-  - API keys cannot use the extension at all, not even a superuser's own.
+  - The "days" fields no longer turn into 0 or 1 when you empty them. An emptied "Purge old originals" would have purged everything
+  - Cleanup rules that run by themselves are written to the panel's admin log
+  - Undoing an action a second time no longer puts an old version into a pinned copy

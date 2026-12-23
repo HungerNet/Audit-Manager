@@ -29,7 +29,7 @@ Only full administrators, meaning accounts with the admin switch turned on. An a
 - A purge leaves a note that it happened. Nothing removes these notes.
 - Only the latest change to an entry can be undone, so later changes are never lost silently.
 - A deleted entry cannot be restored once its server, team, or account is gone.
-- The panel's admin log also records each action, with counts but no contents.
+- The panel's admin log also records each action, with counts but no contents. That includes cleanup rules that run by themselves, which appear without a user.
 - Backups and log files outside the extension are not touched by a redaction or purge.
 - Uninstalling the extension and rolling back its migration deletes the history, pins, and rules.
 
@@ -51,4 +51,4 @@ python3 .github/package.py 1.0-alpha.1
 
 Then install `dist/activity-manager-1.0-alpha.1.c7s.zip` through the Calagopus extension manager. The panel must satisfy the version in `Metadata.toml`.
 
-On pushes to `main`, the release workflow raises the version in `version.yaml`, builds the archive, and attaches it to a new GitHub release. Set `run: false` in `version.yaml` to push without a release.
+On pushes to `main`, the release workflow compiles and tests the extension in the oldest supported panel, raises the version in `version.yaml`, builds the archive, and attaches it to a new GitHub release. Set `run: false` in `version.yaml` to push without a release.

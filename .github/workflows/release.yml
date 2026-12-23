@@ -6,13 +6,66 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: release
 
 jobs:
-  release:
+  check:
+    name: Compile and test in the oldest supported panel
     runs-on: ubuntu-latest
+    env:
+      SQLX_OFFLINE: 'true'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+
+    steps:
+      - name: Checkout the panel
+        uses: actions/checkout@v4
+        with:
+          repository: calagopus/panel
+          ref: release-1.2.11
+
+      - name: Checkout the extension
+        uses: actions/checkout@v4
+        with:
+          path: extension
+
+      - name: Install the extension
+        run: |
+          target=backend-extensions/dev_hungernet_activitymanager
+          cp -r extension/backend "$target"
+          cp -r extension/Metadata.toml extension/frontend extension/migrations "$target"
+          ln -s "../../$target/frontend" frontend/extensions/dev_hungernet_activitymanager
+
+      - name: Test the backend
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt
+          rustfmt +stable --check --edition 2024 extension/backend/src/lib.rs
+          mkdir -p frontend/dist/translations
+          echo "Dummy file" > frontend/dist/index.html
+          echo "{}" > frontend/dist/translations/en.json
+          cargo +stable test -p dev_hungernet_activitymanager
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check the frontend
+        working-directory: frontend
+        run: |
+          npm install --global pnpm@11
+          pnpm install --no-frozen-lockfile
+          pnpm build:translations
+          pnpm typecheck
+          pnpm exec oxlint --deny-warnings extensions/dev_hungernet_activitymanager/src
+          pnpm exec oxfmt --check extensions/dev_hungernet_activitymanager/src
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout

@@ -1,6 +1,10 @@
 use shared::{
     State,
     extensions::{Extension, ExtensionRouteBuilder, background_tasks::BackgroundTaskBuilder},
+    models::{
+        CreatableModel,
+        admin_activity::{AdminActivity, CreateAdminActivityOptions},
+    },
 };
 use std::str::FromStr;
 
@@ -93,6 +97,7 @@ async fn run_rules(state: State) -> Result<(), anyhow::Error> {
         match store::run_rule(pool, uuid, &actor).await {
             Ok(Some(deleted)) if deleted > 0 => {
                 tracing::info!("activity cleanup rule `{name}` deleted {deleted} entries");
+                log_run(&state, uuid, deleted).await;
             }
             Ok(_) => {}
             Err(error) => tracing::error!("activity cleanup rule `{name}` failed: {error:#}"),
@@ -100,4 +105,22 @@ async fn run_rules(state: State) -> Result<(), anyhow::Error> {
     }
 
     Ok(())
+}
+
+/// Writes the same entry to the panel's admin log as a manual run, but without a person.
+async fn log_run(state: &State, rule: uuid::Uuid, deleted: u64) {
+    let options = CreateAdminActivityOptions {
+        user_uuid: None,
+        impersonator_uuid: None,
+        api_key_uuid: None,
+        #[cfg(panel_1_3)]
+        admin_api_key_uuid: None,
+        event: "activity-manager:rule.run".into(),
+        ip: None,
+        data: serde_json::json!({ "rule": rule, "count": deleted }),
+        created: None,
+    };
+    if let Err(error) = AdminActivity::create(state, options).await {
+        tracing::warn!("an automatic cleanup was not written to the admin log: {error:#?}");
+    }
 }
