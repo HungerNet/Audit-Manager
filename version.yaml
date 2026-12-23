@@ -1,5 +1,5 @@
 run: true
-version: '1.0-alpha.2'
+version: '1.0-alpha.3'
 description: |
   - The "days" fields no longer turn into 0 or 1 when you empty them. An emptied "Purge old originals" would have purged everything
   - Cleanup rules that run by themselves are written to the panel's admin log
